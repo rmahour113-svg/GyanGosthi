@@ -1,0 +1,78 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "Stores user information, selected class, and purchased courses.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "selectedClass": { "type": "string", "enum": ["6", "7", "8", "9", "10", "11", "12"] },
+        "role": { "type": "string", "enum": ["student", "admin"] },
+        "purchasedCourses": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "Course": {
+      "title": "Course",
+      "description": "Represents a course available for a specific class.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "price": { "type": "number" },
+        "classLevel": { "type": "string", "enum": ["6", "7", "8", "9", "10", "11", "12"] },
+        "thumbnail": { "type": "string" }
+      },
+      "required": ["id", "title", "price", "classLevel"]
+    },
+    "Purchase": {
+      "title": "Purchase Record",
+      "description": "Tracks course purchases by students.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "courseId": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "amount": { "type": "number" }
+      },
+      "required": ["userId", "courseId", "timestamp"]
+    },
+    "Rating": {
+      "title": "Course Rating",
+      "description": "Stores student ratings and reviews for courses.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "courseId": { "type": "string" },
+        "rating": { "type": "number" },
+        "comment": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "userName": { "type": "string" }
+      },
+      "required": ["userId", "courseId", "rating", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile documents."
+    },
+    "/courses/{courseId}": {
+      "schema": "Course",
+      "description": "Available courses."
+    },
+    "/purchases/{purchaseId}": {
+      "schema": "Purchase",
+      "description": "Purchase transaction records."
+    },
+    "/ratings/{ratingId}": {
+      "schema": "Rating",
+      "description": "Course ratings and reviews."
+    }
+  }
+}

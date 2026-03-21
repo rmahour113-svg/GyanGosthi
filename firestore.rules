@@ -1,0 +1,102 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    // Collection: users
+    // Document ID: userId (UID)
+    // Fields:
+    //   - uid: string (required)
+    //   - email: string (required)
+    //   - displayName: string (optional)
+    //   - selectedClass: string (optional, enum: 6-12)
+    //   - role: string (required, enum: student, admin)
+    //   - purchasedCourses: list (optional)
+    //
+    // Collection: courses
+    // Document ID: courseId
+    // Fields:
+    //   - id: string (required)
+    //   - title: string (required)
+    //   - description: string (optional)
+    //   - price: number (required)
+    //   - classLevel: string (required, enum: 6-12)
+    //   - thumbnail: string (optional)
+    //
+    // Collection: purchases
+    // Document ID: purchaseId
+    // Fields:
+    //   - id: string (required)
+    //   - userId: string (required)
+    //   - courseId: string (required)
+    //   - timestamp: timestamp (required)
+    //   - amount: number (required)
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isNotBanned() {
+      return isAuthenticated() && 
+        (!exists(/databases/$(database)/documents/users/$(request.auth.uid)) || 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('status', 'active') != 'banned');
+    }
+    
+    function isOwner(userId) {
+      return isNotBanned() && request.auth.uid == userId;
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() && 
+        ((exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin') ||
+         request.auth.token.email == "rmahour113@gmail.com");
+    }
+
+    // User Profile Rules
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isAuthenticated() && request.auth.uid == userId && 
+        (request.resource.data.role == 'student' || 
+         (request.auth.token.email == "rmahour113@gmail.com" && request.resource.data.role == 'admin'));
+      allow update, delete: if (isOwner(userId) && 
+        request.resource.data.role == resource.data.role) || isAdmin();
+    }
+
+    // Course Rules
+    match /courses/{courseId} {
+      allow read: if isNotBanned();
+      allow update: if isAdmin() || (isNotBanned() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['averageRating', 'ratingCount']));
+      allow create, delete: if isAdmin();
+    }
+
+    // Purchase Rules
+    match /purchases/{purchaseId} {
+      allow read: if isNotBanned() && (request.auth.uid == resource.data.userId || isAdmin());
+      allow create: if isNotBanned() && request.auth.uid == request.resource.data.userId;
+      allow update, delete: if isAdmin();
+    }
+
+    // Rating Rules
+    match /ratings/{ratingId} {
+      allow read: if isNotBanned();
+      allow create: if isNotBanned() && request.auth.uid == request.resource.data.userId;
+      allow update: if isNotBanned() && request.auth.uid == resource.data.userId && request.auth.uid == request.resource.data.userId;
+      allow delete: if isAdmin() || (isNotBanned() && request.auth.uid == resource.data.userId);
+    }
+
+    // Settings Rules
+    match /settings/{settingId} {
+      allow read: if true; // Allow public read for logo and notice
+      allow write: if isAdmin();
+    }
+
+    // Live Sessions Rules
+    match /live_sessions/{sessionId} {
+      allow read: if isNotBanned();
+      allow write: if isAdmin();
+    }
+  }
+}
