@@ -75,12 +75,28 @@ export default function AuthPage() {
       const code = Math.floor(100000 + Math.random() * 900000).toString();
       setGeneratedOtp(code);
       
-      // Simulate sending
-      setSuccess(`OTP sent successfully! (For testing: ${code})`);
-      if (isSignup) {
-        setSignupStep(1);
+      // Call backend to send real OTP
+      const response = await fetch('/api/send-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ to: email, otp: code, type: email.includes('@') ? 'email' : 'phone' })
+      });
+
+      const data = await response.json();
+      
+      if (data.success) {
+        if (data.testing) {
+          setSuccess(`OTP sent successfully! (For testing: ${code})`);
+        } else {
+          setSuccess(`OTP sent successfully to ${email}!`);
+        }
+        if (isSignup) {
+          setSignupStep(1);
+        } else {
+          setResetStep(1);
+        }
       } else {
-        setResetStep(1);
+        throw new Error(data.error || 'Failed to send OTP');
       }
     } catch (err: any) {
       setError(err.message);
@@ -248,7 +264,16 @@ export default function AuthPage() {
                 />
               </div>
               {error && <p className="text-red-500 text-xs">{error}</p>}
-              {success && <p className="text-emerald-600 text-xs">{success}</p>}
+              {success && (
+                <div className="space-y-1">
+                  <p className="text-emerald-600 text-xs">{success}</p>
+                  {success.includes('testing') && (
+                    <p className="text-[10px] text-zinc-400 italic">
+                      Note: Real SMS/Email requires API keys.
+                    </p>
+                  )}
+                </div>
+              )}
               <button
                 onClick={() => handleVerifyOtp(false)}
                 className="w-full bg-primary text-accent font-semibold py-3 rounded-xl transition-all"
@@ -276,7 +301,16 @@ export default function AuthPage() {
                 />
               </div>
               {error && <p className="text-red-500 text-xs">{error}</p>}
-              {success && <p className="text-emerald-600 text-xs">{success}</p>}
+              {success && (
+                <div className="space-y-1">
+                  <p className="text-emerald-600 text-xs">{success}</p>
+                  {success.includes('testing') && (
+                    <p className="text-[10px] text-zinc-400 italic">
+                      Note: Real SMS/Email requires API keys.
+                    </p>
+                  )}
+                </div>
+              )}
               <button
                 onClick={handleResetPassword}
                 disabled={loading}
@@ -335,9 +369,16 @@ export default function AuthPage() {
             )}
 
             {success && (
-              <p className="text-emerald-600 text-xs md:text-sm bg-emerald-50 p-2.5 md:p-3 rounded-lg border border-emerald-100">
-                {success}
-              </p>
+              <div className="space-y-1">
+                <p className="text-emerald-600 text-xs md:text-sm bg-emerald-50 p-2.5 md:p-3 rounded-lg border border-emerald-100">
+                  {success}
+                </p>
+                {success.includes('testing') && (
+                  <p className="text-[10px] text-zinc-400 italic text-center">
+                    Note: Real SMS/Email requires API keys in settings.
+                  </p>
+                )}
+              </div>
             )}
 
             <button
@@ -369,7 +410,16 @@ export default function AuthPage() {
                   </div>
                 </div>
                 {error && <p className="text-red-500 text-xs">{error}</p>}
-                {success && <p className="text-emerald-600 text-xs">{success}</p>}
+                {success && (
+                  <div className="space-y-1">
+                    <p className="text-emerald-600 text-xs">{success}</p>
+                    {success.includes('testing') && (
+                      <p className="text-[10px] text-zinc-400 italic">
+                        Note: Real SMS/Email requires API keys.
+                      </p>
+                    )}
+                  </div>
+                )}
                 <button
                   onClick={() => handleSendOtp(true)}
                   disabled={loading}
@@ -393,7 +443,16 @@ export default function AuthPage() {
                   />
                 </div>
                 {error && <p className="text-red-500 text-xs">{error}</p>}
-                {success && <p className="text-emerald-600 text-xs">{success}</p>}
+                {success && (
+                  <div className="space-y-1">
+                    <p className="text-emerald-600 text-xs">{success}</p>
+                    {success.includes('testing') && (
+                      <p className="text-[10px] text-zinc-400 italic">
+                        Note: Real SMS/Email requires API keys.
+                      </p>
+                    )}
+                  </div>
+                )}
                 <button
                   onClick={() => handleVerifyOtp(true)}
                   className="w-full bg-primary text-accent font-semibold py-3 rounded-xl transition-all"
@@ -424,7 +483,16 @@ export default function AuthPage() {
                   </div>
                 </div>
                 {error && <p className="text-red-500 text-xs">{error}</p>}
-                {success && <p className="text-emerald-600 text-xs">{success}</p>}
+                {success && (
+                  <div className="space-y-1">
+                    <p className="text-emerald-600 text-xs">{success}</p>
+                    {success.includes('testing') && (
+                      <p className="text-[10px] text-zinc-400 italic">
+                        Note: Real SMS/Email requires API keys.
+                      </p>
+                    )}
+                  </div>
+                )}
                 <button
                   onClick={() => handleAuth(null)}
                   disabled={loading}
